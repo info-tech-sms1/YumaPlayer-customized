@@ -29,6 +29,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,6 +44,36 @@ import moe.rukamori.archivetune.ui.component.shareLyricsAsText
 import moe.rukamori.archivetune.utils.rememberPreference
 
 val LocalParsedLyrics = staticCompositionLocalOf<StateFlow<ParsedLyricsState>?> { null }
+
+// Visual and motion tokens matched to better-lyrics/unison (braccato-theme.css):
+// - past lines: 0.33 opacity, 2.5dp blur
+// - upcoming lines: 0.66 opacity, unblurred
+// - no inactive line shrink, no word wobble, no regular-word glow
+private val UnisonLyricsTokens = YumaLyricsTokens(
+    motion = MotionTokens(
+        restScale = 1.0f,
+        activeScale = 1.0f,
+        letterWave = LetterWaveTokens(
+            enabled = true,
+            crestEm = 0.04f,
+            settleEm = 0.015f,
+            secs = 0.75f,
+            emphasis = 1.09f,
+        ),
+        wobble = WobbleTokens(enabled = false),
+    ),
+    visual = VisualTokens(
+        dimAlpha = 0.42f,
+        glowAlpha = 0f,
+        longGlowAlpha = 0f,
+        lineVerticalPaddingEm = 0.22f,
+        backgroundEm = 0.9f,
+        romanizationPillPadXEm = 0.55f,
+        romanizationPillPadYEm = 0.2f,
+        past = listOf(LineDistanceStyle(alpha = 0.33f, blurFraction = 1f)),
+        upcoming = listOf(LineDistanceStyle(alpha = 0.66f, blurFraction = 0f)),
+    ),
+)
 
 @Composable
 fun LyricsEnhanced(
@@ -172,11 +203,14 @@ fun LyricsEnhanced(
                 textScale = (styleState.lyricsTextSize / 26f).coerceIn(0.6f, 1.5f),
                 alignment = if (isTtmlFormat) YumaLyricsAlignment.AutoByAgent else YumaLyricsAlignment.Start,
                 blurEnabled = styleState.lyricsLineBlur && isReadyToParse,
+                maxBlurRadiusDp = 2.5f,
                 showTranslation = showTranslations,
                 showRomanization = styleState.showLyricsRomanization && styleState.romanizationPreferences.isEnabled,
                 textColor = styleState.textColor,
                 fontFamily = styleState.lyricsFontFamily,
+                fontWeight = FontWeight.SemiBold,
                 lineSpacingMultiplier = styleState.lyricsLineSpacing,
+                tokens = UnisonLyricsTokens,
             )
         }
 
